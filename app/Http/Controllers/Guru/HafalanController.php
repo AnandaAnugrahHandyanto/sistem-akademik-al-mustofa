@@ -4,6 +4,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Hafalan;
 use App\Models\Siswa;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Storage;
 
 class HafalanController extends Controller
@@ -28,7 +29,7 @@ class HafalanController extends Controller
             'status'=>'nullable|in:baru,ulang,lulus',
             'progress'=>'required|integer|min:0|max:100',
             'tanggal'=>'required|date',
-            'audio'=>'nullable|file|mimes:mp3,wav,m4a,ogg|max:5120',
+            'audio'=>'nullable|file|mimes:mp3,wav,m4a,ogg,aac,mp4,webm|max:5120',
         ]);
         // auto-calc progress jika ayat range + total terisi
         if($r->filled('ayat_mulai') && $r->filled('ayat_selesai') && $r->filled('total_ayat')){
@@ -54,7 +55,7 @@ class HafalanController extends Controller
             'status'=>'nullable|in:baru,ulang,lulus',
             'progress'=>'required|integer|min:0|max:100',
             'tanggal'=>'required|date',
-            'audio'=>'nullable|file|mimes:mp3,wav,m4a,ogg|max:5120',
+            'audio'=>'nullable|file|mimes:mp3,wav,m4a,ogg,aac,mp4,webm|max:5120',
         ]);
         if($r->filled('ayat_mulai') && $r->filled('ayat_selesai') && $r->filled('total_ayat')){
             $calc=Hafalan::calcProgress((int)$r->ayat_mulai,(int)$r->ayat_selesai,(int)$r->total_ayat);
@@ -74,5 +75,28 @@ class HafalanController extends Controller
         if($hafalan->audio) Storage::disk('public')->delete($hafalan->audio);
         $hafalan->delete();
         return back()->with('ok','Hafalan dihapus');
+    }
+    public function audio(Hafalan $hafalan){
+        $user = Auth::user();
+        if (!in_array($user->role, ['admin', 'guru'], true)) {
+            if (!in_array($user->role, ['ortu', 'siswa'], true) || !$user->siswa_id || (int) $user->siswa_id !== (int) $hafalan->siswa_id) {
+                abort(403, 'Akses audio ditolak');
+            }
+        }
+        if (!$hafalan->audio) {
+            abort(404, 'Audio tidak ditemukan');
+        }
+        $disk = null;
+        if (Storage::disk('public')->exists($hafalan->audio)) {
+            $disk = 'public';
+        } elseif (Storage::disk('local')->exists($hafalan->audio)) {
+            $disk = 'local';
+        }
+        if (!$disk) {
+            abort(404, 'File audio tidak ditemukan');
+        }
+        return response()->file(Storage::disk($disk)->path($hafalan->audio), [
+            'Accept-Ranges' => 'bytes',
+        ]);
     }
 }

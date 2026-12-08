@@ -26,6 +26,8 @@ Route::middleware('guest')->group(function () {
     Route::post('/login', [AuthController::class, 'login'])->name('login.post');
 });
 
+Route::middleware('auth')->get('/hafalan/{hafalan}/audio', [GuruHafalanController::class, 'audio'])->name('hafalan.audio');
+
 Route::middleware(['auth', 'no-cache'])->group(function () {
     Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
     Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
