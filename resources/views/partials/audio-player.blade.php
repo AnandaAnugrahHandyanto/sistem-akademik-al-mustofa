@@ -1,6 +1,6 @@
 <button type="button"
     class="btn btn-sm {{ $btnClass ?? 'btn-outline-success' }} text-nowrap js-hafalan-audio-btn"
-    data-audio-src="{{ route('hafalan.audio', $hafalan) }}"
+    data-audio-src="{{ $hafalan->audioUrl() }}"
     aria-label="Putar audio {{ $hafalan->surat }}"
     aria-pressed="false">
     <i class="bi bi-play-circle me-1 js-audio-icon" aria-hidden="true"></i><span class="js-audio-label">Play</span>

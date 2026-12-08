@@ -7,6 +7,11 @@ class Hafalan extends Model {
     protected $fillable=['siswa_id','jenis_hafalan','surat','ayat_mulai','ayat_selesai','total_ayat','status','progress','audio','tanggal'];
     protected $casts=['tanggal'=>'date','ayat_mulai'=>'integer','ayat_selesai'=>'integer','total_ayat'=>'integer'];
     public function siswa(): BelongsTo { return $this->belongsTo(Siswa::class); }
+    public function audioUrl(): ?string {
+        if (!$this->audio) return null;
+        $ver = substr(md5($this->audio . '|' . ($this->updated_at?->timestamp ?? '')), 0, 12);
+        return route('hafalan.audio', ['hafalan' => $this->id, 'v' => $ver]);
+    }
     public function updateProgress(int $p): void { $this->update(['progress'=>$p]); }
     // helper: auto-calc progress from ayat range
     public static function calcProgress(?int $mulai, ?int $selesai, ?int $total): ?int {
